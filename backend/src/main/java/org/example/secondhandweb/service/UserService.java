@@ -12,7 +12,9 @@ import static org.example.secondhandweb.exception.NotFoundException.*;
 import static org.example.secondhandweb.exception.ConflictException.*;
 //import org.example.secondhandweb.repository.AdvertisementRepository;
 //import org.example.secondhandweb.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,13 +23,29 @@ import java.util.UUID;
 
 @Service
 public class UserService {
+    private final PasswordEncoder passwordEncoder;
 
     private final UserRepository userRepository;
     private final AdvertisementRepository advertisementRepository;
 
-    public UserService(UserRepository userRepository , AdvertisementRepository advertisementRepository ) {
+
+    public UserService(
+            UserRepository userRepository,
+            AdvertisementRepository advertisementRepository,
+            PasswordEncoder passwordEncoder) {
+
         this.userRepository = userRepository;
         this.advertisementRepository = advertisementRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
+    public User findUserByUsername(String username) {
+
+        return userRepository.findByUsername(username)
+                .orElseThrow(() ->
+                        new UserNotFoundException(
+                                "این شناسه کاربری وجود ندارد"
+                        )
+                );
     }
 
     public boolean registerUser(RegisterRequestDTO request) {
@@ -92,7 +110,9 @@ public class UserService {
 
         newUser.setId(UUID.randomUUID().toString());
         newUser.setUsername(request.username());
-        newUser.setPassword(request.password());
+        newUser.setPassword(
+                passwordEncoder.encode(request.password())
+        );
         newUser.setEmail(request.email());
         newUser.setPhoneNum(request.phoneNum());
         newUser.setFullName(request.fullName());
@@ -115,13 +135,11 @@ public class UserService {
                                 "این شناسه کاربری وجود ندارد"
                         )
                 );
-
-        if (!myUser.getPassword().equals(password)) {
-            throw new WrongPasswordException("پسوورد اشتباه");
-        }
-
         if (!myUser.isEnabled()) {
             throw new UserBannedException("کاربر مسدود است");
+        }
+        if (!passwordEncoder.matches(password, myUser.getPassword())) {
+            throw new WrongPasswordException("پسوورد اشتباه");
         }
 
         return myUser;

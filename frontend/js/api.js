@@ -11,14 +11,23 @@
 
 const API_BASE = '';
 
+// Reads the XSRF-TOKEN cookie that Spring sets and returns it as a header object
+function csrfHeaders() {
+    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    return match ? { 'X-XSRF-TOKEN': decodeURIComponent(match[1]) } : {};
+}
+
 // ------------------------------------------------------------------
 // Unified request helper
 // ------------------------------------------------------------------
 async function apiRequest(path, options = {}) {
     const url = `${API_BASE}${path}`;
+    const method = (options.method || 'GET').toUpperCase();
+    const isSafe = ['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method);
 
     const defaultHeaders = {
         'Content-Type': 'application/json',
+        ...(isSafe ? {} : csrfHeaders()),
     };
 
     const response = await fetch(url, {

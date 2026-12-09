@@ -117,6 +117,7 @@
         formData.append('file', file);
 
         const res = await fetch('/api/upload', {
+            headers: csrfHeaders(),
             method: 'POST',
             body: formData,
             credentials: 'include'   // JSESSIONID cookie

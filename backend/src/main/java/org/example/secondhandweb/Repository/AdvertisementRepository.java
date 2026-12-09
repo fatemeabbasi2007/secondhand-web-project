@@ -22,8 +22,8 @@ public interface AdvertisementRepository extends JpaRepository<Advertisement, St
         FROM Advertisement a
         WHERE a.status = :status
           AND (:keyword IS NULL
-               OR a.title LIKE CONCAT('%', :keyword, '%')
-               OR a.description LIKE CONCAT('%', :keyword, '%'))
+             OR a.title LIKE CONCAT('%', CAST(:keyword AS string), '%')
+             OR a.description LIKE CONCAT('%', CAST(:keyword AS string), '%'))
           AND (:categoryId IS NULL OR a.categoryId = :categoryId)
           AND (:city IS NULL OR a.city = :city)
           AND (:minPrice IS NULL OR a.price >= :minPrice)

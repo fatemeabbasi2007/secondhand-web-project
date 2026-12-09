@@ -1,5 +1,7 @@
 package org.example.secondhandweb.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.example.secondhandweb.dto.RegisterRequestDTO;
 import org.example.secondhandweb.dto.UserDTO;
@@ -9,7 +11,15 @@ import org.example.secondhandweb.model.User;
 import org.example.secondhandweb.mapper.UserMapper;
 import org.example.secondhandweb.service.UserService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 
 import java.util.List;
 
@@ -17,17 +27,22 @@ import java.util.List;
 @RequestMapping("/api/users")
 public class UserController {
 
+    private final AuthenticationManager authenticationManager;
     private final UserService userService;
     private final UserMapper userMapper;
+    private final SecurityContextRepository securityContextRepository;
 
     public UserController(
             UserService userService,
-            UserMapper userMapper) {
+            UserMapper userMapper,
+            AuthenticationManager authenticationManager ) {
 
         this.userService = userService;
         this.userMapper = userMapper;
+        this.authenticationManager = authenticationManager;
+        this.securityContextRepository = new HttpSessionSecurityContextRepository();
     }
-
+//
     private User getAuthenticatedUser(HttpSession session) {
 
         User user = (User) session.getAttribute("user");
@@ -47,9 +62,12 @@ public class UserController {
 
     @GetMapping("/me")
     public ResponseEntity<UserDTO> getCurrentUser(
-            HttpSession session) {
+            Authentication authentication) {
 
-        User currentUser = getAuthenticatedUser(session);
+        String username = authentication.getName();
+
+        User currentUser =
+                userService.findUserByUsername(username);
 
         return ResponseEntity.ok(
                 userMapper.toDTO(currentUser)
@@ -76,27 +94,37 @@ public class UserController {
     @PostMapping("/login")
     public ResponseEntity<UserDTO> login(
             @RequestBody LoginRequest loginRequest,
-            HttpSession session) {
+            HttpServletRequest request,
+            HttpServletResponse response) {
 
-        User user = userService.loginUser(
-                loginRequest.username(),
-                loginRequest.password()
-        );
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                        loginRequest.username(), loginRequest.password()));
 
-        session.setAttribute("user", user);
+        if (request.getSession(false) != null) {
+            request.changeSessionId();   // prevents session fixation
+        }
 
-        return ResponseEntity.ok(
-                userMapper.toDTO(user)
-        );
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(authentication);
+        securityContextRepository.saveContext(context, request, response);
+
+        User user = userService.findUserByUsername(authentication.getName());
+
+        // Stopgap: Advertisement/Chat/Review/FileUpload controllers still read this
+        request.getSession().setAttribute("user", user);
+
+        return ResponseEntity.ok(userMapper.toDTO(user));
     }
 
     @PostMapping("/logout")
     public ResponseEntity<MessageResponse> logout(
-            HttpSession session) {
+            Authentication authentication,
+            HttpServletRequest request,
+            HttpServletResponse response) {
 
-        getAuthenticatedUser(session);
-
-        session.invalidate();
+        new SecurityContextLogoutHandler()
+                .logout(request, response, authentication);
 
         return ResponseEntity.ok(
                 new MessageResponse(

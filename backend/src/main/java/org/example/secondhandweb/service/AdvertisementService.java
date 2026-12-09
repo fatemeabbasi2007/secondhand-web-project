@@ -190,6 +190,9 @@ public class AdvertisementService {
         if ( !user.isEnabled()){
             throw new UserBannedException("کاربر مسدود است");
         }
+        if (!"ADMIN".equals(user.getRole())) {
+            throw new NoAccessException("فقط ادمین دسترسی لازم برای این کار را دارد");
+        }
         Advertisement advertisement  = advertisementRepository.findByID(advertisementId).orElseThrow(() -> new AdvertisementNotFoundException("اکهی یافت نشد"));
         advertisement.setStatus(AdStatus.ACTIVE);
         advertisementRepository.save(advertisement);

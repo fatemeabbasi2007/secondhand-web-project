@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @Table(name = "reviews")
 public class Review {
     @Id
-    @Column(name = "id", length = 72, nullable = false)
+    @Column(name = "id", length = 80, nullable = false)
     private String id;
 
     @Column(name = "reviewer_id", nullable = false)
