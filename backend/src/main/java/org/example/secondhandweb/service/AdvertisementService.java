@@ -39,20 +39,20 @@ public class AdvertisementService {
         this.categoryRepository = categoryRepository;
         this.attributeRulesRepository = attributeRulesRepository;
     }
-    public List<AdSearchDTO> getAdvertisementsByOwnerId(String userID){
+    public List<AdSearchDTO> getAdvertisementsByOwnerId(String userID) {
         User user = userRepository.findByID(userID).orElseThrow(() -> new UserNotFoundException("کاربر وجود ندارد"));
-        if ( !user.isEnabled()){
+        if (!user.isEnabled()) {
             throw new ForbiddenException.UserBannedException("کاربر مسدود است");
         }
+        List<Advertisement> ads = advertisementRepository.findByOwnerId(userID);
+
+        String ownerName = userRepository.findByID(userID)
+                .map(User::getUsername)
+                .orElse("ناشناس");
+
         List<AdSearchDTO> list = new ArrayList<>();
-        for ( Advertisement ad : advertisementRepository.findAll()){
-            if (ad.getOwnerId().equals(userID)){
-                String ownerName = userRepository.findByID(ad.getOwnerId())
-                        .map(User::getUsername)
-                        .orElse("ناشناس");
-                AdSearchDTO mem = new AdSearchDTO(ad, ownerName);
-                list.add(mem);
-            }
+        for (Advertisement ad : ads) {
+            list.add(new AdSearchDTO(ad, ownerName));
         }
         return list;
     }

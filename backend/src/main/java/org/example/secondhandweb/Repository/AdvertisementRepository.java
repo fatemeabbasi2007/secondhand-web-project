@@ -16,6 +16,7 @@ import java.util.Optional;
 public interface AdvertisementRepository extends JpaRepository<Advertisement, String> {
 
     List<Advertisement> findByStatus(AdStatus status);
+    List<Advertisement> findByOwnerId(String ownerId);
 
     @Query("""
         SELECT a
