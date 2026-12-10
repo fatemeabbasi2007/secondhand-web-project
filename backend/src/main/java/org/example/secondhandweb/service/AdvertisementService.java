@@ -19,8 +19,13 @@ import org.example.secondhandweb.model.AttributeRule;
 import org.example.secondhandweb.model.Category;
 import org.example.secondhandweb.model.User;
 import org.example.secondhandweb.myEnum.AdStatus;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;   // ✅ CORRECTimport java.math.BigDecimal;
+
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -39,22 +44,19 @@ public class AdvertisementService {
         this.categoryRepository = categoryRepository;
         this.attributeRulesRepository = attributeRulesRepository;
     }
-    public List<AdSearchDTO> getAdvertisementsByOwnerId(String userID) {
+    public Page<AdSearchDTO> getAdvertisementsByOwnerId(String userID, Pageable pageable) {
         User user = userRepository.findByID(userID).orElseThrow(() -> new UserNotFoundException("کاربر وجود ندارد"));
         if (!user.isEnabled()) {
             throw new ForbiddenException.UserBannedException("کاربر مسدود است");
         }
-        List<Advertisement> ads = advertisementRepository.findByOwnerId(userID);
+        //List<Advertisement> ads = advertisementRepository.findByOwnerId(userID , pageable);
 
         String ownerName = userRepository.findByID(userID)
                 .map(User::getUsername)
                 .orElse("ناشناس");
 
-        List<AdSearchDTO> list = new ArrayList<>();
-        for (Advertisement ad : ads) {
-            list.add(new AdSearchDTO(ad, ownerName));
-        }
-        return list;
+        return advertisementRepository.findByOwnerId(userID, pageable)
+                .map(ad -> new AdSearchDTO(ad, ownerName));
     }
     private String nullIfBlank(String value) {
         if (value == null || value.trim().isEmpty()) {
@@ -229,12 +231,13 @@ public class AdvertisementService {
         return true;
     }
 
-    public List<AdSearchDTO> searchAndFilterActiveAds(
+    public Page<AdSearchDTO> searchAndFilterActiveAds(
             String keyword,
             String categoryId,
             String city,
-            Double minPrice,
-            Double maxPrice) {
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            Pageable pageable) {
 
         keyword = nullIfBlank(keyword);
         categoryId = nullIfBlank(categoryId);
@@ -242,45 +245,23 @@ public class AdvertisementService {
 
         // Query 1:
         // Get only the advertisements matching the search criteria.
-        List<Advertisement> advertisements =
+        Page<Advertisement> advertisements =
                 advertisementRepository.searchActiveAds(
                         AdStatus.ACTIVE,
                         keyword,
                         categoryId,
                         city,
                         minPrice,
-                        maxPrice
+                        maxPrice,
+                        pageable
+
                 );
 
-        // Collect all owner IDs from the advertisements.
-        List<String> ownerIds = advertisements.stream()
-                .map(Advertisement::getOwnerId)
-                .distinct()
-                .toList();
-
-        // Query 2:
-        // Get all required users at once.
-        List<User> users = userRepository.findAllByIdIn(ownerIds);
-
-        // Create a lookup map:
-        // user ID -> username
-        Map<String, String> usernamesById = users.stream()
-                .collect(Collectors.toMap(
-                        User::getId,
-                        User::getUsername
-                ));
-
-        // Build the DTOs without making more database queries.
-        return advertisements.stream()
-                .map(ad -> {
-                    String username = usernamesById.getOrDefault(
-                            ad.getOwnerId(),
-                            "ناشناس"
-                    );
-
-                    return new AdSearchDTO(ad, username);
-                })
-                .collect(Collectors.toList());
+        return advertisements.map(ad -> {
+            String ownerName = userRepository.findById(ad.getOwnerId())
+                    .map(User::getUsername).orElse("ناشناس");
+            return new AdSearchDTO(ad, ownerName);
+        });
     }
     private void validateSpecificAttributes(String categoryId, Map<String, String> specificAttributes) {
         if (specificAttributes == null) {
@@ -359,21 +340,21 @@ public class AdvertisementService {
 
 
 
-    public List<AdminPendingAdDTO> getPendingAdvertisementsForAdmin(String userId) {
+    public Page<AdminPendingAdDTO> getPendingAdvertisementsForAdmin(String userId, Pageable pageable) {
         User user = userRepository.findByID(userId).orElseThrow(() -> new UserNotFoundException("کاربر یافت نشد"));
         if (!"ADMIN".equals(user.getRole())) {
             throw new NoAccessException("فقط ادمین دسترسی لازم برای این کار را دارد");
         }
 
-        List<Advertisement> pendingAds = advertisementRepository.findByStatus(AdStatus.PENDING_REVIEW);
+        Page<Advertisement> pendingAds = advertisementRepository.findByStatus(AdStatus.PENDING_REVIEW , pageable);
 
-        return pendingAds.stream().map(ad -> {
+        return pendingAds.map(ad -> {
             // 👈 پیدا کردن نام کاربری بر اساس ownerId
             String username = userRepository.findByID(ad.getOwnerId())
                     .map(User::getUsername)
                     .orElse("ناشناس");
             return new AdminPendingAdDTO(ad, username);
-        }).collect(Collectors.toList());
+        });
     }
 
     public boolean rejectAdvertisement(String advertisementId, String rejectReason, String adminId) {

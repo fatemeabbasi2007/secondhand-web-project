@@ -11,11 +11,15 @@ import org.example.secondhandweb.dto.AdvertisementDetailDTO;
 import org.example.secondhandweb.exception.*;
 import org.example.secondhandweb.model.Advertisement;
 import org.example.secondhandweb.service.AdvertisementService;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.example.secondhandweb.model.User;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;   // ✅ CORRECT
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,10 +44,10 @@ public class AdvertisementController {
 
 
     @GetMapping("/own")
-    public ResponseEntity<?> getOwnAds(HttpSession session) {
+    public ResponseEntity<?> getOwnAds(HttpSession session , Pageable pageable) {
         User user = getAuthenticatedUser(session);
 
-        List<AdSearchDTO> ads = advertisementService.getAdvertisementsByOwnerId(user.getId());
+        Page<AdSearchDTO> ads = advertisementService.getAdvertisementsByOwnerId(user.getId(), pageable);
         return ResponseEntity.ok(ads);
 
     }
@@ -52,11 +56,12 @@ public class AdvertisementController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String categoryId,
             @RequestParam(required = false) String city,
-            @RequestParam(required = false) Double minPrice,
-            @RequestParam(required = false) Double maxPrice) {
+            @RequestParam(required = false) BigDecimal minPrice,
+            @RequestParam(required = false) BigDecimal maxPrice ,
+            Pageable pageable) {
         getAuthenticatedUser(session);
 
-            List<AdSearchDTO> chosenAds = advertisementService.searchAndFilterActiveAds(keyword , categoryId , city , minPrice , maxPrice);
+            Page<AdSearchDTO> chosenAds = advertisementService.searchAndFilterActiveAds(keyword , categoryId , city , minPrice , maxPrice , pageable);
             return ResponseEntity.ok(chosenAds);
 
     }
@@ -110,9 +115,9 @@ public class AdvertisementController {
     }
 
     @GetMapping("/admin/pending")
-    public ResponseEntity<?> getPendingAdsForAdmin(HttpSession session) {
+    public ResponseEntity<?> getPendingAdsForAdmin(HttpSession session, Pageable pageable) {
         User user = getAuthenticatedUser(session);
-        List<AdminPendingAdDTO> ads = advertisementService.getPendingAdvertisementsForAdmin(user.getId());
+        Page<AdminPendingAdDTO> ads = advertisementService.getPendingAdvertisementsForAdmin(user.getId(), pageable);
         return ResponseEntity.ok(ads);
     }
 
