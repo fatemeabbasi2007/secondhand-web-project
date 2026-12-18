@@ -58,6 +58,7 @@
                 </select>
             </div>
             <div id="listings-grid" class="listings-grid"></div>
+            <div id="pager" class="pager"></div>
         </div>
     </section>
 
@@ -86,56 +87,77 @@
 <script src="/js/auth.js"></script>
 <script src="/js/common.js"></script>
 <script>
-    // Inline helper (safe even if common.js is missing it)
     function esc(v) {
         return String(v || '').replace(/[&<>'"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[ch]));
     }
 
-    let state = { query: '', category: 'All', sort: 'newest', filterOpen: false, listings: [], categories: [] };
+    // Single source of truth for the list state. Every change resets page to 0.
+    const state = {
+        query: '',
+        category: 'All',
+        sort: 'createdAt,desc',   // ← must match a backend field name
+        page: 0,                  // 0-indexed (Spring default)
+        size: 5,
+        filterOpen: false,
+        categories: [],
+        pageData: null,           // raw Page<> response from backend
+    };
 
-    async function loadCategories() {
+    // ---- API helpers (thin wrappers) ----
+    async function fetchCategories() {
         try {
             const all = await API.getCategories();
-            // Only show subcategories (those with a parent) for search filters
-            state.categories = all.filter(c => c.parentCategoryId);
+            return all.filter(c => c.parentCategoryId);
         } catch (err) {
             console.error('Failed to load categories:', err);
-            state.categories = [];
+            return [];
         }
-        renderFilterChips();
     }
 
+    async function fetchAdsPage() {
+        // NOTE: your API.searchAds must accept { page, size, sort } and forward them.
+        return API.searchAds({
+            keyword: state.query || undefined,
+            categoryId: state.category === 'All' ? undefined : state.category,
+            page: state.page,
+            size: state.size,
+            sort: state.sort,
+        });
+    }
+
+    // ---- Main load ----
     async function loadListings() {
         const grid = document.getElementById('listings-grid');
         if (typeof showLoader === 'function') showLoader(grid);
+
+        let pageData;
         try {
-            state.listings = await API.searchAds({
-                keyword: state.query || undefined,
-                categoryId: state.category === 'All' ? undefined : state.category
-            });
+            pageData = await fetchAdsPage();
         } catch (err) {
             console.error('Failed to load listings:', err);
-            state.listings = [];
+            grid.innerHTML = '<div class="empty-state"><strong>خطا</strong><p>بارگذاری آگهی‌ها ناموفق بود.</p></div>';
+            document.getElementById('pager').innerHTML = '';
+            return;
         }
-        renderListings();
+
+        state.pageData = pageData;
+        renderListings(pageData.content);
+        renderPager(pageData);
     }
 
-    function renderListings() {
+    // ---- Render cards (NO client-side sorting anymore!) ----
+    function renderListings(items) {
         const grid = document.getElementById('listings-grid');
-        let matches = [...state.listings];
+        const count = state.pageData ? state.pageData.totalElements : items.length;
+        document.getElementById('listing-count').textContent = `(${count})`;
 
-        if (state.sort === 'price-low')  matches.sort((a, b) => a.price - b.price);
-        if (state.sort === 'price-high') matches.sort((a, b) => b.price - a.price);
-
-        document.getElementById('listing-count').textContent = `(${matches.length})`;
-
-        if (!matches.length) {
+        if (!items.length) {
             grid.innerHTML = '<div class="empty-state"><strong>آگهی‌ای یافت نشد</strong><p>جستجوی دیگری را امتحان کنید.</p></div>';
             return;
         }
 
         const user = getCurrentUser();
-        grid.innerHTML = matches.map((item, i) => {
+        grid.innerHTML = items.map((item, i) => {
             const img = item.imageUrls?.[0] || '';
             const catName = state.categories.find(c => c.id === item.categoryId)?.name || item.categoryId || '';
             const isFav = user && user.favoriteAdIds && user.favoriteAdIds.includes(item.id);
@@ -158,6 +180,7 @@
             `;
         }).join('');
 
+        // card click → detail page
         grid.querySelectorAll('.listing-card').forEach(card => {
             card.addEventListener('click', (e) => {
                 if (e.target.closest('.favorite-button')) return;
@@ -165,6 +188,7 @@
             });
         });
 
+        // favorite toggle (unchanged logic)
         grid.querySelectorAll('.favorite-button').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 e.stopPropagation();
@@ -182,7 +206,8 @@
                         me.favoriteAdIds.push(adId);
                     }
                     setCurrentUser(me);
-                    renderListings();
+                    // re-render ONLY the cards, not the whole page, to keep pager stable
+                    renderListings(state.pageData.content);
                 } catch (err) {
                     if (typeof toast === 'function') toast(err.message || 'خطا');
                     else alert(err.message || 'خطا');
@@ -191,6 +216,53 @@
         });
     }
 
+    // ---- Render pager buttons ----
+    function renderPager(pageData) {
+        const el = document.getElementById('pager');
+        if (!pageData) { el.innerHTML = ''; return; }
+
+        // Handle the case where Spring doesn't send totalPages (fallback)
+        const page = pageData.page !== undefined ? pageData.page : 0;
+        const totalPages = pageData.totalPages || 1;
+        const first = pageData.first !== undefined ? pageData.first : true;
+        const last = pageData.last !== undefined ? pageData.last : true;
+
+        if (totalPages <= 1) { el.innerHTML = ''; return; }
+
+        const parts = [];
+        // Prev button
+        parts.push(`<button ${first ? 'disabled' : ''} data-page="${page - 1}">‹</button>`);
+
+        const start = Math.max(0, page - 2);
+        const end = Math.min(totalPages - 1, page + 2);
+        for (let i = start; i <= end; i++) {
+            parts.push(`<button class="${i === page ? 'active' : ''}" data-page="${i}">${i + 1}</button>`);
+        }
+
+        // Next button
+        parts.push(`<button ${last ? 'disabled' : ''} data-page="${page + 1}">›</button>`);
+
+        el.innerHTML = parts.join('');
+
+        el.querySelectorAll('button[data-page]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                // PREVENT clicking disabled buttons
+                if (btn.disabled) return;
+
+                // Safely parse the number. If it fails, default to 0.
+                const targetPage = parseInt(btn.dataset.page, 10);
+                if (isNaN(targetPage)) {
+                    console.error("Invalid page number clicked:", btn.dataset.page);
+                    return;
+                }
+
+                state.page = targetPage;
+                loadListings();
+                document.getElementById('browse').scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+    }
+    // ---- Filter chips ----
     function renderFilterChips() {
         const panel = document.getElementById('filter-panel');
         panel.innerHTML = `<div class="chip-row">
@@ -201,43 +273,55 @@
         panel.querySelectorAll('[data-category]').forEach(btn => {
             btn.addEventListener('click', () => {
                 state.category = btn.dataset.category;
+                state.page = 0;                     // ← RESET PAGE
                 renderFilterChips();
                 loadListings();
             });
         });
     }
 
-    // Events
+    // ---- Events ----
     const searchInput = document.getElementById('search-input');
     searchInput.addEventListener('input', (e) => {
         state.query = e.target.value;
         document.getElementById('clear-search').classList.toggle('hidden', !state.query);
     });
-    searchInput.addEventListener('change', () => loadListings());
+    searchInput.addEventListener('change', () => {
+        state.page = 0;                             // ← RESET PAGE on search
+        loadListings();
+    });
 
     document.getElementById('clear-search').addEventListener('click', () => {
         state.query = '';
+        state.page = 0;                             // ← RESET PAGE
         searchInput.value = '';
         document.getElementById('clear-search').classList.add('hidden');
         loadListings();
     });
+
     document.getElementById('filter-toggle').addEventListener('click', () => {
         state.filterOpen = !state.filterOpen;
         document.getElementById('filter-panel').classList.toggle('hidden', !state.filterOpen);
         document.getElementById('filter-toggle').classList.toggle('active', state.filterOpen);
     });
+
     document.getElementById('sort-select').addEventListener('change', (e) => {
-        state.sort = e.target.value;
-        renderListings();
+        state.sort = e.target.value;                // e.g. "price,asc" — sent verbatim to backend
+        state.page = 0;                             // ← RESET PAGE on sort change
+        loadListings();                             // ← now hits backend, NOT client sort
     });
 
-    // Init
+    // ---- Init ----
     if (typeof renderHeader === 'function') {
         document.getElementById('header-root').innerHTML = renderHeader('home');
         if (typeof attachHeaderEvents === 'function') attachHeaderEvents();
     }
-    loadCategories();          // fetch categories first
-    checkAuth().then(loadListings);
+    (async () => {
+        state.categories = await fetchCategories();
+        renderFilterChips();
+        await checkAuth();
+        loadListings();
+    })();
 </script>
 </body>
 </html>

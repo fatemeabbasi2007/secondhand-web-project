@@ -48,15 +48,16 @@
 <script src="/js/auth.js"></script>
 <script src="/js/common.js"></script>
 <script>
+    let currentTab = 'pending';
+    let pendingPageData = null;   // Page<> for pending
+    let activePageData  = null;   // Page<> for active
+    let userPageData    = null;   // Page<> for users
+
     if (!requireAdmin()) {
         // redirected
     } else {
         initAuth().then(loadData);
     }
-
-    let currentTab = 'pending';
-    let pendingList = [];
-    let activeList = [];
 
     async function loadData() {
         const content = document.getElementById('admin-content');
@@ -64,37 +65,45 @@
 
         try {
             const [pending, active, users] = await Promise.all([
-                API.getPendingAds(),
-                API.getActiveAds(),
-                API.getAllUsers()
+                API.getPendingAds({ page: 0, size: 20, sort: 'createdAt,desc' }),
+                API.getActiveAds({ page: 0, size: 20, sort: 'createdAt,desc' }),
+                API.getAllUsers({ page: 0, size: 1 }),   // size:1 — only need the count
             ]);
-            pendingList = pending;
-            activeList = active;
-            document.getElementById('stat-pending').textContent = pending.length;
-            document.getElementById('stat-active').textContent = active.length;
-            document.getElementById('stat-users').textContent = users.length;
-            document.getElementById('pending-badge').textContent = pending.length;
+
+            pendingPageData = pending;
+            activePageData  = active;
+            userPageData    = users;
+
+            // stats come from totalElements, NOT .length
+            document.getElementById('stat-pending').textContent = pending.totalElements;
+            document.getElementById('stat-active').textContent  = active.totalElements;
+            document.getElementById('stat-users').textContent   = users.totalElements;
+            document.getElementById('pending-badge').textContent = pending.totalElements;
         } catch (err) {
             console.error(err);
             toast('خطا در بارگذاری داده‌ها');
-            pendingList = [];
-            activeList = [];
+            pendingPageData = activePageData = null;
         }
         renderTab();
     }
 
+    function currentPageData() {
+        return currentTab === 'pending' ? pendingPageData : activePageData;
+    }
+
     function renderTab() {
         const content = document.getElementById('admin-content');
-        const list = currentTab === 'pending' ? pendingList : activeList;
+        const pageData = currentPageData();
 
-        if (!list.length) {
+        if (!pageData || !pageData.content.length) {
             content.innerHTML = `<div class="empty-state"><strong>${currentTab === 'pending' ? 'آگهی در انتظاری نیست' : 'آگهی فعالی وجود ندارد'}</strong><p>${currentTab === 'pending' ? 'همه چیز مرتب است.' : ''}</p></div>`;
+            renderAdminPager(null);
             return;
         }
 
-        content.innerHTML = list.map(item => {
+        content.innerHTML = pageData.content.map(item => {
             const img = item.imageUrls?.[0] || '';
-            const ownerName = item.ownerName || item.ownerFullName || item.profiles?.fullName || item.profiles?.full_name || 'نامشخص';
+            const ownerName = item.ownerName || item.ownerFullName || 'نامشخص';
             const categoryName = item.categoryId || '';
             return `
                 <article class="admin-card">
@@ -110,15 +119,60 @@
                         ${currentTab === 'pending'
                 ? `<button class="action-button success" data-action="approve" data-id="${item.id}">✓ تایید</button>
                                <button class="action-button danger" data-action="decline" data-id="${item.id}">× رد کردن</button>`
-                : `<button class="action-button danger" data-action="remove" data-id="${item.id}">× حذف آگهی</button>`
-            }
+                : `<button class="action-button danger" data-action="remove" data-id="${item.id}">× حذف آگهی</button>`}
                     </div>
                 </article>
             `;
         }).join('');
+
         attachAdminActions();
+        renderAdminPager(pageData);
     }
 
+    // ---- Admin pager ----
+    function renderAdminPager(pageData) {
+        let el = document.getElementById('admin-pager');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'admin-pager';
+            el.className = 'pager';
+            document.getElementById('admin-content').after(el);
+        }
+        if (!pageData || pageData.totalPages <= 1) { el.innerHTML = ''; return; }
+
+        const { page, totalPages, first, last } = pageData;
+        const parts = [];
+        parts.push(`<button ${first ? 'disabled' : ''} data-page="${page - 1}">‹</button>`);
+        const start = Math.max(0, page - 2);
+        const end = Math.min(totalPages - 1, page + 2);
+        for (let i = start; i <= end; i++) {
+            parts.push(`<button class="${i === page ? 'active' : ''}" data-page="${i}">${i + 1}</button>`);
+        }
+        parts.push(`<button ${last ? 'disabled' : ''} data-page="${page + 1}">›</button>`);
+        el.innerHTML = parts.join('');
+
+        el.querySelectorAll('button[data-page]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (btn.disabled) return;
+                loadAdminPage(currentTab, Number(btn.dataset.page));
+            });
+        });
+    }
+
+    async function loadAdminPage(tab, page) {
+        try {
+            if (tab === 'pending') {
+                pendingPageData = await API.getPendingAds({ page, size: 5, sort: 'createdAt,desc' });
+            } else {
+                activePageData = await API.getActiveAds({ page, size: 5, sort: 'createdAt,desc' });
+            }
+            renderTab();
+        } catch (err) {
+            toast(err.message || 'خطا در بارگذاری صفحه');
+        }
+    }
+
+    // ---- Actions ----
     function attachAdminActions() {
         document.querySelectorAll('[data-action]').forEach(btn => {
             btn.addEventListener('click', async () => {
@@ -131,45 +185,44 @@
                     try {
                         await API.rejectAd(id, reason);
                         toast('آگهی رد شد');
-                        pendingList = pendingList.filter(l => l.id !== id);
-                        document.getElementById('stat-pending').textContent = pendingList.length;
-                        document.getElementById('pending-badge').textContent = pendingList.length;
-                        renderTab();
-                    } catch (err) {
-                        toast(err.message || 'عملیات ناموفق بود');
-                    }
-                } else if (action === 'approve') {
+                        // reload current page rather than mutate in place (list shrank by one)
+                        await loadAdminPage('pending', pendingPageData.page);
+                        // refresh stats
+                        const p = await API.getPendingAds({ page: 0, size: 1 });
+                        pendingPageData.totalElements = p.totalElements;
+                        document.getElementById('stat-pending').textContent = p.totalElements;
+                        document.getElementById('pending-badge').textContent = p.totalElements;
+                    } catch (err) { toast(err.message || 'عملیات ناموفق بود'); }
+                }
+
+                else if (action === 'approve') {
                     try {
                         await API.approveAd(id);
                         toast('آگهی تایید شد');
-                        const item = pendingList.find(l => l.id === id);
-                        if (item) {
-                            item.status = 'approved';
-                            activeList.unshift(item);
-                        }
-                        pendingList = pendingList.filter(l => l.id !== id);
-                        document.getElementById('stat-pending').textContent = pendingList.length;
-                        document.getElementById('pending-badge').textContent = pendingList.length;
-                        renderTab();
-                    } catch (err) {
-                        toast(err.message || 'عملیات ناموفق بود');
-                    }
-                } else if (action === 'remove') {
+                        await loadAdminPage('pending', pendingPageData.page);
+                        const p = await API.getPendingAds({ page: 0, size: 1 });
+                        pendingPageData.totalElements = p.totalElements;
+                        document.getElementById('stat-pending').textContent = p.totalElements;
+                        document.getElementById('pending-badge').textContent = p.totalElements;
+                    } catch (err) { toast(err.message || 'عملیات ناموفق بود'); }
+                }
+
+                else if (action === 'remove') {
                     if (!confirm('آیا از حذف این آگهی مطمئن هستید؟')) return;
                     try {
                         await API.deleteAdByAdmin(id);
                         toast('آگهی حذف شد');
-                        activeList = activeList.filter(l => l.id !== id);
-                        document.getElementById('stat-active').textContent = activeList.length;
-                        renderTab();
-                    } catch (err) {
-                        toast(err.message || 'عملیات ناموفق بود');
-                    }
+                        await loadAdminPage('active', activePageData.page);
+                        const a = await API.getActiveAds({ page: 0, size: 1 });
+                        activePageData.totalElements = a.totalElements;
+                        document.getElementById('stat-active').textContent = a.totalElements;
+                    } catch (err) { toast(err.message || 'عملیات ناموفق بود'); }
                 }
             });
         });
     }
 
+    // ---- Tabs ----
     document.querySelectorAll('[data-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
             currentTab = btn.dataset.tab;

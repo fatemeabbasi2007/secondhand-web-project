@@ -131,16 +131,20 @@ function getCurrentUser() {
  * GET /api/advertisements/search?keyword=&categoryId=&city=&minPrice=&maxPrice
  * Returns: List<AdSearchDTO>
  */
-function searchAds({ keyword, categoryId, city, minPrice, maxPrice } = {}) {
-    const params = new URLSearchParams();
-    if (keyword)    params.append('keyword', keyword);
-    if (categoryId) params.append('categoryId', categoryId);
-    if (city)       params.append('city', city);
-    if (minPrice != null) params.append('minPrice', minPrice);
-    if (maxPrice != null) params.append('maxPrice', maxPrice);
+async function searchAds({ keyword, categoryId, city, minPrice, maxPrice, page = 0, size = 5, sort = 'createdAt,desc' } = {}) {
+    const url = new URL('/api/advertisements/search', window.location.origin);
+    if (keyword) url.searchParams.set('keyword', keyword);
+    if (categoryId) url.searchParams.set('categoryId', categoryId);
+    if (city) url.searchParams.set('city', city);
+    if (minPrice != null) url.searchParams.set('minPrice', minPrice);
+    if (maxPrice != null) url.searchParams.set('maxPrice', maxPrice);
+    url.searchParams.set('page', page);
+    url.searchParams.set('size', size);
+    url.searchParams.set('sort', sort);
 
-    const qs = params.toString();
-    return apiRequest(`/api/advertisements/search${qs ? '?' + qs : ''}`);
+    const res = await fetch(url, { credentials: 'include' });
+    if (!res.ok) throw new Error('failed to search ads');
+    return res.json();      // ← Page<AdSearchDTO>
 }
 
 /**
@@ -286,8 +290,14 @@ function submitReview(advertisementId, { score, comment }) {
  * GET /api/advertisements/admin/pending
  * Returns: List<AdminPendingAdDTO>
  */
-function getPendingAds() {
-    return apiRequest('/api/advertisements/admin/pending');
+async function getPendingAds({ page = 0, size = 5, sort = 'createdAt,desc' } = {}) {
+    const url = new URL('/api/admin/ads/pending', window.location.origin);
+    url.searchParams.set('page', page);
+    url.searchParams.set('size', size);
+    url.searchParams.set('sort', sort);
+    const res = await fetch(url, { credentials: 'include' });
+    if (!res.ok) throw new Error('failed to load pending ads');
+    return res.json();
 }
 
 /**
@@ -322,8 +332,14 @@ function deleteAdByAdmin(adId) {
  * GET /api/users/admin/all-users
  * Returns: List<User>
  */
-function getAllUsers() {
-    return apiRequest('/api/users/admin/all-users');
+async function getAllUsers({ page = 0, size = 5, sort = 'createdAt,desc' } = {}) {
+    const url = new URL('/api/admin/users', window.location.origin);
+    url.searchParams.set('page', page);
+    url.searchParams.set('size', size);
+    url.searchParams.set('sort', sort);
+    const res = await fetch(url, { credentials: 'include' });
+    if (!res.ok) throw new Error('failed to load users');
+    return res.json();
 }
 
 /**
@@ -343,7 +359,15 @@ function unblockUser(userId) {
         method: 'PATCH'
     });
 }
-const getActiveAds = () => apiRequest('/api/advertisements/search');
+async function getActiveAds({ page = 0, size = 5, sort = 'createdAt,desc' } = {}) {
+    const url = new URL('/api/admin/ads/active', window.location.origin);
+    url.searchParams.set('page', page);
+    url.searchParams.set('size', size);
+    url.searchParams.set('sort', sort);
+    const res = await fetch(url, { credentials: 'include' });
+    if (!res.ok) throw new Error('failed to load active ads');
+    return res.json();
+}
 
 // ------------------------------------------------------------------
 // Expose everything to the global window object (vanilla JS, no modules)

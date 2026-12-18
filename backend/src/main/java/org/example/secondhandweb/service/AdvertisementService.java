@@ -281,20 +281,42 @@ public class AdvertisementService {
         }
     }
 
-    public AdvertisementDetailDTO getActiveAdvertisementDetail(String advertisementId, String userId) {
-        User user = userRepository.findByID(userId)
-                .orElseThrow(() -> new UserNotFoundException("کاربر یافت نشد"));
-        if (!user.isEnabled()) {
-            throw new UserBannedException("شما مسدود هستید و اجازه مشاهده آگهی ها را ندارید");
-        }
-        Advertisement advertisement = advertisementRepository.findByID(advertisementId)
-                .orElseThrow(() -> new AdvertisementNotFoundException("آگهی یافت نشد"));
-        boolean isOwner = advertisement.getOwnerId().equals(user.getId());
-        boolean isAdmin = user.getRole().equals("ADMIN");
+    public AdvertisementDetailDTO getActiveAdvertisementDetail(
+            String advertisementId,
+            String userId) {
 
-        if (advertisement.getStatus() != AdStatus.ACTIVE && !isOwner && !isAdmin) {
-            throw new IllegalArgumentException("این آگهی در حال حاضر فعال نیست.");
+        User user = null;
+
+        if (userId != null) {
+            user = userRepository.findByID(userId)
+                    .orElseThrow(() ->
+                            new UserNotFoundException("کاربر یافت نشد"));
+
+            if (!user.isEnabled()) {
+                throw new UserBannedException(
+                        "شما مسدود هستید و اجازه مشاهده آگهی ها را ندارید"
+                );
+            }
         }
+
+        Advertisement advertisement =
+                advertisementRepository.findByID(advertisementId)
+                        .orElseThrow(() ->
+                                new AdvertisementNotFoundException("آگهی یافت نشد"));
+
+        boolean isOwner = user != null &&
+                advertisement.getOwnerId().equals(user.getId());
+
+        boolean isAdmin = user != null &&
+                "ADMIN".equals(user.getRole());
+
+        if (advertisement.getStatus() != AdStatus.ACTIVE
+                && !isOwner && !isAdmin) {
+            throw new IllegalArgumentException(
+                    "این آگهی در حال حاضر فعال نیست."
+            );
+        }
+
         User seller = userRepository.findByID(advertisement.getOwnerId()).orElseThrow( () -> new UserNotFoundException("فروشنده آگهی یافت نشد"));
         List<AttributeRule> rules = getRulesForCategory(advertisement.getCategoryId());
         Map<String, String> rawAttributes = advertisement.getSpecificAttributes() != null
@@ -312,7 +334,7 @@ public class AdvertisementService {
                 .collect(Collectors.toList());
 
 
-        AdvertisementDetailDTO dto = new AdvertisementDetailDTO(advertisement , user.getUsername() , seller.getAverageRating());
+        AdvertisementDetailDTO dto = new AdvertisementDetailDTO(advertisement , user != null ?  user.getUsername() : null , seller.getAverageRating());
         dto.setId(advertisement.getId());
         dto.setTitle(advertisement.getTitle());
         dto.setDescription(advertisement.getDescription());

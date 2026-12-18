@@ -25,10 +25,11 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/", "/index.html", "/login.html", "/register.html",
+                                "/", "/index.html", "/login.html", "/register.html","/ad-detail.html",
                                 "/error",
                                 "/css/**", "/js/**",
-                                "/api/users/register", "/api/users/login"
+                                "/api/users/register", "/api/users/login",
+                                "/api/categories" , "/api/advertisements/search" , "/api/advertisements/*"
                         ).permitAll()// SecurityConfig: before anyRequest()
                         .requestMatchers("/api/advertisements/admin/**", "/api/users/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()

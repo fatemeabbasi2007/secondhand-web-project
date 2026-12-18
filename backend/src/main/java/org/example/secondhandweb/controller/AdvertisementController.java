@@ -41,6 +41,9 @@ public class AdvertisementController {
         }
         return user;
     }
+    private User getOptionalUser(HttpSession session) {
+        return (User) session.getAttribute("user");
+    }
 
 
     @GetMapping("/own")
@@ -59,7 +62,7 @@ public class AdvertisementController {
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice ,
             Pageable pageable) {
-        getAuthenticatedUser(session);
+        //getAuthenticatedUser(session);
 
             Page<AdSearchDTO> chosenAds = advertisementService.searchAndFilterActiveAds(keyword , categoryId , city , minPrice , maxPrice , pageable);
             return ResponseEntity.ok(chosenAds);
@@ -68,13 +71,18 @@ public class AdvertisementController {
 
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getAdDetail(@PathVariable String id , HttpSession session) {
-        User user = getAuthenticatedUser(session);
+    public ResponseEntity<?> getAdDetail(
+            @PathVariable String id,
+            HttpSession session) {
 
-            AdvertisementDetailDTO advertisement = advertisementService.getActiveAdvertisementDetail(id , user.getId());
+        User user = getOptionalUser(session);
 
-            return ResponseEntity.ok(advertisement);
+        String userId = user != null ? user.getId() : null;
 
+        AdvertisementDetailDTO advertisement =
+                advertisementService.getActiveAdvertisementDetail(id, userId);
+
+        return ResponseEntity.ok(advertisement);
     }
 
 
