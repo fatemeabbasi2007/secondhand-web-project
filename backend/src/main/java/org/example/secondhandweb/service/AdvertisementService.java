@@ -51,9 +51,11 @@ public class AdvertisementService {
         }
         //List<Advertisement> ads = advertisementRepository.findByOwnerId(userID , pageable);
 
-        String ownerName = userRepository.findByID(userID)
-                .map(User::getUsername)
-                .orElse("ناشناس");
+        //String ownerName = userRepository.findByID(userID)
+          //      .map(User::getUsername)
+            //.orElse("ناشناس");
+        String ownerName = user.getUsername() != null ? user.getUsername() : "ناشناس";
+
 
         return advertisementRepository.findByOwnerId(userID, pageable)
                 .map(ad -> new AdSearchDTO(ad, ownerName));
@@ -65,7 +67,7 @@ public class AdvertisementService {
 
         return value;
     }
-
+    //
     public Advertisement createNewAdvertisement(Advertisement ad, List<String> imageUrls, String userID) {
         //System.out.println("--> Received categoryId from frontend: '" + ad.getCategoryId() + "'");
         //System.out.println("--> Categories available in backend cache: " + categoryRepository.findAll().stream().map(Category::getId).toList());
@@ -96,16 +98,7 @@ public class AdvertisementService {
         ad.setCreatedAt(LocalDateTime.now());
         ad.setId(UUID.randomUUID().toString());
         ad.setOwnerId(userID);
-//        System.out.println("Before save:");
-//        ObjectMapper mapper = new ObjectMapper();
-//        try {
-//            System.out.println(
-//                    mapper.writeValueAsString(ad)
-//            );
-//        }catch (Exception e){e.printStackTrace();}
-//        advertisementRepository.findAll().forEach(a ->
-//                System.out.println(a.getSpecificAttributes())
-//        );
+
         System.out.println(ad.getSpecificAttributes());
         advertisementRepository.save(ad);
 
@@ -134,11 +127,12 @@ public class AdvertisementService {
         }
         Advertisement ad = advertisementRepository.findByID(advertisementId)
                 .orElseThrow(() -> new AdvertisementNotFoundException("آگهی یافت نشد"));
-        if (!ad.getOwnerId().equals(userId)) {
+        if (!Objects.equals(ad.getOwnerId(), userId)) {
             throw new NoAccessException("شما اجازه دسترسی به این آگهی را ندارید");
         }
         return ad;
     }
+    //
     public boolean updateOwnAdvertisement(String userId, Advertisement updatedAd) {
         User user = userRepository.findByID(userId).orElseThrow(() -> new UserNotFoundException("کاربر یافت نشد"));
         if (!user.isEnabled()) {
@@ -415,4 +409,7 @@ public class AdvertisementService {
 //        }
         return true;
     }
+
+
+
 }
