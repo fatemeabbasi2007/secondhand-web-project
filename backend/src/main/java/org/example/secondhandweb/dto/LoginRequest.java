@@ -1,3 +1,3 @@
-package org.example.secondhandweb.controller;
+package org.example.secondhandweb.dto;
 
 public record LoginRequest(String username , String password){}

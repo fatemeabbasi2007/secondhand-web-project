@@ -3,7 +3,7 @@ package org.example.secondhandweb.controller;
 import org.example.secondhandweb.model.AttributeRule;
 import org.example.secondhandweb.model.Category;
 import org.example.secondhandweb.service.AdvertisementService;
-import org.example.secondhandweb.Repository.CategoryRepository;
+import org.example.secondhandweb.repository.CategoryRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 

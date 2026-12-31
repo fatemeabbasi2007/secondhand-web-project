@@ -1,9 +1,8 @@
 package org.example.secondhandweb.service;
 
-import org.example.secondhandweb.Repository.AdvertisementRepository;
-import org.example.secondhandweb.Repository.UserRepository;
+import org.example.secondhandweb.repository.AdvertisementRepository;
+import org.example.secondhandweb.repository.UserRepository;
 import org.example.secondhandweb.dto.RegisterRequestDTO;
-import org.example.secondhandweb.exception.*;
 import org.example.secondhandweb.model.Advertisement;
 import org.example.secondhandweb.model.User;
 import static org.example.secondhandweb.exception.BadRequestException.*;
@@ -18,7 +17,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @Service

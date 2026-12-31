@@ -1,20 +1,19 @@
 package org.example.secondhandweb.service;
 
-import org.example.secondhandweb.Repository.AdvertisementRepository;
-import org.example.secondhandweb.Repository.ConversationRepository;
-import org.example.secondhandweb.exception.*;
+import org.example.secondhandweb.repository.AdvertisementRepository;
+import org.example.secondhandweb.repository.ConversationRepository;
 import org.example.secondhandweb.model.*;
 //import org.example.secondhandweb.repository.AdvertisementRepository;
 //import org.example.secondhandweb.repository.ConversationRepository;
 //import org.example.secondhandweb.repository.UserRepository;
-import org.example.secondhandweb.Repository.UserRepository;
+import org.example.secondhandweb.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.example.secondhandweb.dto.ConversationPreviewDTO; // 🟢 New package
 
 import static org.example.secondhandweb.exception.BadRequestException.*;
 import static org.example.secondhandweb.exception.ForbiddenException.*;
 import static org.example.secondhandweb.exception.NotFoundException.*;
-import static org.example.secondhandweb.exception.ConflictException.*;
+
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;

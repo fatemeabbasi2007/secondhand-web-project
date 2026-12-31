@@ -1,9 +1,9 @@
 package org.example.secondhandweb.service;
 
-import org.example.secondhandweb.Repository.AdvertisementRepository;
-import org.example.secondhandweb.Repository.AttributeRulesRepository;
-import org.example.secondhandweb.Repository.CategoryRepository;
-import org.example.secondhandweb.Repository.UserRepository;
+import org.example.secondhandweb.repository.AdvertisementRepository;
+import org.example.secondhandweb.repository.AttributeRulesRepository;
+import org.example.secondhandweb.repository.CategoryRepository;
+import org.example.secondhandweb.repository.UserRepository;
 import org.example.secondhandweb.dto.AdSearchDTO;
 import org.example.secondhandweb.dto.AdvertisementDetailDTO;
 import org.example.secondhandweb.exception.BadRequestException;
@@ -14,7 +14,6 @@ import org.example.secondhandweb.model.AttributeRule;
 import org.example.secondhandweb.model.Category;
 import org.example.secondhandweb.model.User;
 import org.example.secondhandweb.myEnum.AdStatus;
-import org.example.secondhandweb.service.AdvertisementService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

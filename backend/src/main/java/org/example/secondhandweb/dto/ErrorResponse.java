@@ -1,4 +1,4 @@
-package org.example.secondhandweb.controller;
+package org.example.secondhandweb.dto;
 
 import java.util.HashMap;
 import java.util.Map;

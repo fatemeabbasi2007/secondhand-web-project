@@ -1,6 +1,6 @@
 package org.example.secondhandweb.service;
 
-import org.example.secondhandweb.Repository.UserRepository;
+import org.example.secondhandweb.repository.UserRepository;
 import org.example.secondhandweb.model.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;

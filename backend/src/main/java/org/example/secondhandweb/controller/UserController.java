@@ -3,6 +3,8 @@ package org.example.secondhandweb.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.example.secondhandweb.dto.LoginRequest;
+import org.example.secondhandweb.dto.MessageResponse;
 import org.example.secondhandweb.dto.RegisterRequestDTO;
 import org.example.secondhandweb.dto.UserDTO;
 import org.example.secondhandweb.exception.ForbiddenException;

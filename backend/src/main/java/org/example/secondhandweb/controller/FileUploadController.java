@@ -2,7 +2,7 @@ package org.example.secondhandweb.controller;
 
 import jakarta.servlet.http.HttpSession;
 //import org.example.secondhandweb.dto.ErrorResponse;
-import org.example.secondhandweb.controller.ErrorResponse;
+import org.example.secondhandweb.dto.ErrorResponse;
 import org.example.secondhandweb.model.User;
 import org.example.secondhandweb.service.CloudinaryService;
 import org.springframework.http.HttpStatus;

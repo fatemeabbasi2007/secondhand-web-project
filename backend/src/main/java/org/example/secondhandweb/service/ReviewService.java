@@ -1,10 +1,9 @@
 package org.example.secondhandweb.service;
 
-import org.example.secondhandweb.Repository.AdvertisementRepository;
-import org.example.secondhandweb.Repository.ConversationRepository;
-import org.example.secondhandweb.Repository.ReviewRepository;
-import org.example.secondhandweb.Repository.UserRepository;
-import org.example.secondhandweb.exception.*;
+import org.example.secondhandweb.repository.AdvertisementRepository;
+import org.example.secondhandweb.repository.ConversationRepository;
+import org.example.secondhandweb.repository.ReviewRepository;
+import org.example.secondhandweb.repository.UserRepository;
 import org.example.secondhandweb.model.Advertisement;
 import org.example.secondhandweb.model.Review;
 import org.example.secondhandweb.dto.ReviewDTO; // 🟢 New package

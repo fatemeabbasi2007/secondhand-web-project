@@ -1,10 +1,10 @@
 package org.example.secondhandweb.service;
 
 
-import org.example.secondhandweb.Repository.AdvertisementRepository;
-import org.example.secondhandweb.Repository.AttributeRulesRepository;
-import org.example.secondhandweb.Repository.CategoryRepository;
-import org.example.secondhandweb.Repository.UserRepository;
+import org.example.secondhandweb.repository.AdvertisementRepository;
+import org.example.secondhandweb.repository.AttributeRulesRepository;
+import org.example.secondhandweb.repository.CategoryRepository;
+import org.example.secondhandweb.repository.UserRepository;
 import org.example.secondhandweb.dto.AdSearchDTO;
 import org.example.secondhandweb.dto.AdminPendingAdDTO;
 import org.example.secondhandweb.dto.AdvertisementDetailDTO;
@@ -12,7 +12,6 @@ import org.example.secondhandweb.exception.*;
 import static org.example.secondhandweb.exception.BadRequestException.*;
 import static org.example.secondhandweb.exception.ForbiddenException.*;
 import static org.example.secondhandweb.exception.NotFoundException.*;
-import static org.example.secondhandweb.exception.ConflictException.*;
 
 import org.example.secondhandweb.model.Advertisement;
 import org.example.secondhandweb.model.AttributeRule;
@@ -22,7 +21,6 @@ import org.example.secondhandweb.myEnum.AdStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;   // ✅ CORRECTimport java.math.BigDecimal;
 
 import java.math.BigDecimal;

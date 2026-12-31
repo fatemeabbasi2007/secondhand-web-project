@@ -6,12 +6,12 @@ import jakarta.servlet.http.HttpSession;
 //import org.example.secondhandweb.model.Message;
 //import org.example.secondhandweb.model.User;
 //import org.example.secondhandweb.service.ChatService;
+import org.example.secondhandweb.dto.MessageResponse;
 import org.example.secondhandweb.model.User;
 import org.example.secondhandweb.dto.ConversationPreviewDTO;
 import org.example.secondhandweb.exception.*;
 import org.example.secondhandweb.model.Message;
 import org.example.secondhandweb.service.ChatService;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 

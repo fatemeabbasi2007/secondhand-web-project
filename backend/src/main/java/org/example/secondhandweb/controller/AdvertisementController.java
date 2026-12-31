@@ -8,16 +8,15 @@ import jakarta.servlet.http.HttpSession;
 import org.example.secondhandweb.dto.AdSearchDTO;
 import org.example.secondhandweb.dto.AdminPendingAdDTO;
 import org.example.secondhandweb.dto.AdvertisementDetailDTO;
+import org.example.secondhandweb.dto.MessageResponse;
 import org.example.secondhandweb.exception.*;
 import org.example.secondhandweb.model.Advertisement;
 import org.example.secondhandweb.service.AdvertisementService;
 import org.springframework.data.domain.Page;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.example.secondhandweb.model.User;
 
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;   // ✅ CORRECT
 import java.math.BigDecimal;
 import java.util.ArrayList;

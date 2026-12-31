@@ -1,4 +1,4 @@
-package org.example.secondhandweb.Repository;
+package org.example.secondhandweb.repository;
 
 import org.example.secondhandweb.model.Conversation;
 import org.springframework.data.jpa.repository.JpaRepository;
